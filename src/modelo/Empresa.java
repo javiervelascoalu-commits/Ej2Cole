@@ -1,84 +1,86 @@
 package modelo;
 
 import generador.Generador;
-import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 public class Empresa {
 
-    List<Empleado> usuarios;
-    List<Rutina> rutinas;
-    List<String> presencia;
-    HashMap<String> Cliente;
+    private Map<String, Empleado> empleados = new HashMap<>();
+    private Map<String, Cliente> clientes = new HashMap<>();
+    private Map<String, Rutina> rutinas = new HashMap<>();
 
-    public Empresa() {
-        usuarios = new ArrayList<>();
+    //Empleados
+    public void Empresa() {
+        empleados.put("recep01", new Empleado("recep01", Generador.getMD5("1234"), 1));
+        empleados.put("entren01", new Empleado("entren01", Generador.getMD5("abcd"), 2));
+        empleados.put("admin", new Empleado("admin", Generador.getMD5("admin123"), 3));
     }
 
-    public int buscarUsuario(String login, String contra) {
-        int pos;
-
-        pos = usuarios.indexOf(new Empleado(login, Generador.getSHA(contra), ""));
-        if (pos != -1) {
-            if (!(login.equals(usuarios.get(pos).getLogin()))) {
-                pos = -1;
-            }
+    public boolean loginValido(String login, String contra) {
+        if (!empleados.containsKey(login)) {
+            return false;
         }
-        if (pos != -1) {
-            if (!(Generador.getSHA(contra).equals(usuarios.get(pos).getContra()))) {
-                pos = -2;
-            }
+        return empleados.get(login).getContraHash().equals(Generador.getMD5(contra));
+    }
+
+    public Empleado obtenerEmpleado(String login) {
+        return empleados.get(login);
+    }
+
+    //Clientes
+    public boolean registrarCliente(String dni, String nombre, String suscripcion) {
+        if (clientes.containsKey(dni)) {
+            return false;
         }
-
-        return pos;
+        clientes.put(dni, new Cliente(dni, nombre, suscripcion));
+        return true;
     }
 
-    public boolean anadir(String login, String contra, int tipo) {
-        boolean resultado = true;
-        Empleado u = new Empleado(login, Generador.getSHA(contra), tipo);
-        resultado = usuarios.contains(u);
-        if (!resultado) {
-            resultado = usuarios.add(u);
-        } else {
-            resultado = false;
+    public Cliente buscarCliente(String dni) {
+        return clientes.get(dni);
+    }
+
+    public int contarClientesPresentes() {
+        return (int) clientes.values().stream().filter(Cliente::isPresente).count();
+    }
+
+    //Rutinas
+    public boolean agregarRutina(Rutina r) {
+        if (rutinas.containsKey(r.getCodigo())) {
+            return false;
         }
-        return resultado;
+        rutinas.put(r.getCodigo(), r);
+        return true;
     }
 
-    public Empleado buscar(String login) {
-        int pos = usuarios.indexOf(new Empleado(login));
-        return usuarios.get(pos);
+    public Rutina obtenerRutina(String codigo) {
+        return rutinas.get(codigo);
     }
 
-    public List<Empleado> getUsuarios() {
-        return usuarios;
+    public Collection<Rutina> getRutinas() {
+        return rutinas.values();
     }
 
-    public List<Empleado> filtrado(int tipo) {
-        List<Empleado> filtro = usuarios.stream().filter(n -> n.getTipo() == tipo).sorted(Comparator.comparing(Empleado::getLogin)).collect(Collectors.toList());
-
-        return filtro;
-    }
-
-    public boolean eliminarUsuario(String login) {
-        boolean resultado = false;
-        int pos = usuarios.indexOf(new Empleado(login));
-
-        if (pos != -1) {
-            usuarios.remove(pos);
-            resultado = true;
+    //Actividad
+    public boolean asignarActividad(String dni, String codRutina, double peso, int series, int reps) {
+        Cliente c = clientes.get(dni);
+        Rutina r = rutinas.get(codRutina);
+        if (c != null && r != null) {
+            c.anadirActividad(new Actividad(r, peso, series, reps));
+            return true;
         }
-        return resultado;
-
+        return false;
     }
 
-    public List<Empleado> listarSegunPerfil(int perfil) {
-        if (perfil == -1) {
-            return getUsuarios();
+    // Check-in 
+    public boolean checkInCliente(String dni) {
+        Cliente c = clientes.get(dni);
+        if (c != null) {
+            c.checkIn();
+            return true;
         }
-        return filtrado(perfil);
+        return false;
     }
 }
